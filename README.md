@@ -12,12 +12,14 @@ PC1 (VLAN 10)
 PC2 (VLAN 20)
 ```
 
+![GNS3 topology](screenshots/topology.png)
+
 R1 connects to SW1 using a router-on-a-stick setup with two subinterfaces. R1 also connects to R2, which connects to R3. All three routers run OSPF in Area 0.
 
 ## What Was Built
 
 **OSPF**
-R1, R2 and R3 form OSPF adjacencies across point-to-point /30 links. Each router has a loopback interface to simulate a LAN. Routes are redistributed across all three routers so end-to-end reachability works from PC1 all the way to R3's loopback.
+R1, R2 and R3 form OSPF adjacencies across /30 links. Each router has a loopback interface to simulate a LAN. Every subnet is advertised into area 0 with network statements, so each router learns the others' routes and PC1 can reach all the way to R3's loopback.
 
 **Inter-VLAN Routing**
 R1 handles inter-VLAN routing using subinterfaces on f0/0. The switch port connecting to R1 is configured as a trunk. PC1 sits on VLAN 10 and PC2 on VLAN 20, each on its own access port.
@@ -43,6 +45,32 @@ An extended ACL on R1 blocks VLAN 20 from initiating ICMP to VLAN 10, while allo
 | R3 | Lo0 | 10.3.3.1/24 |
 | PC1 | VLAN 10 | DHCP (192.168.10.x) |
 | PC2 | VLAN 20 | DHCP (192.168.20.x) |
+
+## Verification
+
+R1 has a FULL adjacency with R2:
+
+![show ip ospf neighbor on R1](screenshots/r1-ospf-neighbor.png)
+
+Both subinterfaces and the uplink to R2 are up:
+
+![show ip interface brief on R1](screenshots/r1-ip-int-brief.png)
+
+PC1 and PC2 both got leases from R1:
+
+![show ip dhcp binding on R1](screenshots/r1-dhcp-bindings.png)
+
+PC1 (VLAN 10) can ping PC2, because the ACL lets echo replies back:
+
+![PC1 pinging PC2 successfully](screenshots/pc1-to-pc2-ping.png)
+
+PC2 (VLAN 20) is blocked from pinging PC1, and R1 answers with administratively prohibited:
+
+![PC2 ping to PC1 blocked by the ACL](screenshots/pc2-to-pc1-blocked.png)
+
+The ACL counters show both the permitted replies and the denied requests:
+
+![show ip access-lists on R1](screenshots/r1-acl-counters.png)
 
 ## Lab Environment
 
